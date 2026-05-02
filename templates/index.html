@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVM Spam Classifier | Premium AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <div class="glass-card">
+            <h1>Email Guardian</h1>
+            <p class="subtitle">Advanced Spam Classification using Support Vector Machines</p>
+            
+            <div class="input-group">
+                <textarea id="messageInput" placeholder="Paste the email or message content here..."></textarea>
+            </div>
+            
+            <div class="btn-container">
+                <button onclick="analyzeMessage()" id="analyzeBtn">
+                    <span id="btnText">Analyze Content</span>
+                    <div class="loader" id="btnLoader"></div>
+                </button>
+            </div>
+
+            <div id="result">
+                <div class="prediction-label">Analysis Result</div>
+                <div id="predictionValue" class="prediction-value">--</div>
+                <div id="confidenceValue" class="confidence">Confidence: --%</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function analyzeMessage() {
+            const message = document.getElementById('messageInput').value;
+            const btn = document.getElementById('analyzeBtn');
+            const btnText = document.getElementById('btnText');
+            const loader = document.getElementById('btnLoader');
+            const resultDiv = document.getElementById('result');
+            const predVal = document.getElementById('predictionValue');
+            const confVal = document.getElementById('confidenceValue');
+
+            if (!message.trim()) {
+                alert('Please enter some text to analyze.');
+                return;
+            }
+
+            // UI State: Loading
+            btn.disabled = true;
+            btnText.style.display = 'none';
+            loader.style.display = 'block';
+            resultDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // UI State: Success
+                    resultDiv.style.display = 'block';
+                    resultDiv.className = data.is_spam ? 'result-spam' : 'result-ham';
+                    
+                    predVal.textContent = data.prediction;
+                    predVal.className = 'prediction-value ' + (data.is_spam ? 'spam' : 'ham');
+                    
+                    confVal.textContent = `Confidence: ${data.confidence}`;
+                } else {
+                    alert(data.error || 'Something went wrong');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Connection error. Is the server running?');
+            } finally {
+                // UI State: Reset
+                btn.disabled = false;
+                btnText.style.display = 'block';
+                loader.style.display = 'none';
+            }
+        }
+
+        // Add shortcut key (Ctrl+Enter)
+        document.getElementById('messageInput').addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                analyzeMessage();
+            }
+        });
+    </script>
+</body>
+</html>
